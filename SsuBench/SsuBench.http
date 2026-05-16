@@ -1,0 +1,6 @@
+@SsuBench_HostAddress = http://localhost:5268
+
+GET {{SsuBench_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

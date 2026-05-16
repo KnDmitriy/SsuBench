@@ -1,0 +1,7 @@
+﻿services:
+  ssubench:
+    image: ssubench
+    build:
+      context: .
+      dockerfile: SsuBench/Dockerfile
+
