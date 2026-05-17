@@ -170,9 +170,9 @@ public sealed class TaskRepository(DbConnectionFactory db) : ITaskRepository
     private const string TaskSelect = "select id,customer_id,selected_executor_id,title,description,price,status,created_at,updated_at from tasks";
 
     private static WorkTask ReadTask(NpgsqlDataReader reader) => new(
-        reader.GetInt64(0),
-        reader.GetInt64(1),
-        reader.IsDBNull(2) ? null : reader.GetInt64(2),
+        Convert.ToInt64(reader.GetValue(0)),
+        Convert.ToInt64(reader.GetValue(1)),
+        reader.IsDBNull(2) ? null : Convert.ToInt64(reader.GetValue(2)),
         reader.GetString(3),
         reader.GetString(4),
         reader.GetInt32(5),
@@ -203,10 +203,10 @@ public sealed class PaymentRepository(DbConnectionFactory db) : IPaymentReposito
     }
 
     public static Payment ReadPayment(NpgsqlDataReader reader) => new(
-        reader.GetInt64(0),
-        reader.GetInt64(1),
-        reader.GetInt64(2),
-        reader.GetInt64(3),
+        Convert.ToInt64(reader.GetValue(0)),
+        Convert.ToInt64(reader.GetValue(1)),
+        Convert.ToInt64(reader.GetValue(2)),
+        Convert.ToInt64(reader.GetValue(3)),
         reader.GetInt32(4),
         reader.GetFieldValue<DateTimeOffset>(5));
 }

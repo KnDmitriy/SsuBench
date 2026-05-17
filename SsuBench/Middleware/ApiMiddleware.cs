@@ -50,7 +50,7 @@ public sealed class JwtUserMiddleware(RequestDelegate next)
                 long.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var id))
             {
                 var user = await users.GetByIdAsync(id, context.RequestAborted);
-                if (user is not null && (!user.IsBlocked || user.Role == UserRole.Admin))
+                if (user is not null && !user.IsBlocked)
                 {
                     context.User = principal;
                 }

@@ -106,7 +106,7 @@ public sealed class UserRepository(DbConnectionFactory db) : IUserRepository
     }
 
     private static User ReadUser(NpgsqlDataReader reader) => new(
-        reader.GetInt64(0),
+        Convert.ToInt64(reader.GetValue(0)),
         reader.GetString(1),
         reader.GetString(2),
         Enum.Parse<UserRole>(reader.GetString(3), true),
@@ -164,9 +164,9 @@ public sealed class BidRepository(DbConnectionFactory db) : IBidRepository
     }
 
     private static Bid ReadBid(NpgsqlDataReader reader) => new(
-        reader.GetInt64(0),
-        reader.GetInt64(1),
-        reader.GetInt64(2),
+        Convert.ToInt64(reader.GetValue(0)),
+        Convert.ToInt64(reader.GetValue(1)),
+        Convert.ToInt64(reader.GetValue(2)),
         reader.GetString(3),
         Enum.Parse<BidStatus>(reader.GetString(4), true),
         reader.GetFieldValue<DateTimeOffset>(5));

@@ -4,7 +4,7 @@ namespace SsuBench.Contracts;
 
 public sealed record ApiError(string Code, string Message, string? RequestId = null);
 public sealed record Page<T>(IReadOnlyList<T> Items, int PageNumber, int PageSize, int Total);
-public sealed record RegisterRequest(string Email, string Password, string Role);
+public sealed record RegisterRequest(string Email, string Password, string Role, string? AdminSecret = null);
 public sealed record LoginRequest(string Email, string Password);
 public sealed record AuthResponse(string Token, UserResponse User);
 public sealed record UserResponse(long Id, string Email, string Role, int Balance, bool IsBlocked);

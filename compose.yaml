@@ -21,6 +21,7 @@ services:
       ConnectionStrings__Postgres: Host=postgres;Port=5432;Database=ssubench;Username=ssubench;Password=ssubench
       Jwt__Issuer: SsuBench
       Jwt__Secret: docker-secret-change-me-docker-secret-change-me
+      Admin__RegistrationSecret: docker-admin-registration-secret
     ports:
       - "8080:8080"
     depends_on:

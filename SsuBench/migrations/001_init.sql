@@ -1,5 +1,5 @@
 create table if not exists users (
-    id bigserial primary key,
+    id serial primary key,
     email text not null unique,
     password_hash text not null,
     role text not null check (role in ('customer','executor','admin')),
@@ -9,9 +9,9 @@ create table if not exists users (
 );
 
 create table if not exists tasks (
-    id bigserial primary key,
-    customer_id bigint not null references users(id),
-    selected_executor_id bigint references users(id),
+    id serial primary key,
+    customer_id integer not null references users(id),
+    selected_executor_id integer references users(id),
     title text not null check (length(title) between 1 and 200),
     description text not null check (length(description) between 1 and 4000),
     price integer not null check (price > 0),
@@ -21,9 +21,9 @@ create table if not exists tasks (
 );
 
 create table if not exists bids (
-    id bigserial primary key,
-    task_id bigint not null references tasks(id) on delete cascade,
-    executor_id bigint not null references users(id),
+    id serial primary key,
+    task_id integer not null references tasks(id) on delete cascade,
+    executor_id integer not null references users(id),
     message text not null check (length(message) between 1 and 2000),
     status text not null default 'pending' check (status in ('pending','accepted','rejected')),
     created_at timestamptz not null default now(),
@@ -35,10 +35,10 @@ create unique index if not exists ux_bids_one_accepted_per_task
     where status = 'accepted';
 
 create table if not exists payments (
-    id bigserial primary key,
-    task_id bigint not null unique references tasks(id),
-    customer_id bigint not null references users(id),
-    executor_id bigint not null references users(id),
+    id serial primary key,
+    task_id integer not null unique references tasks(id),
+    customer_id integer not null references users(id),
+    executor_id integer not null references users(id),
     amount integer not null check (amount > 0),
     created_at timestamptz not null default now()
 );

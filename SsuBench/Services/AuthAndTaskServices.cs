@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Npgsql;
 using SsuBench.Contracts;
 using SsuBench.Domain;
 using SsuBench.Repositories;
@@ -68,20 +69,29 @@ public sealed class JwtTokenService(IConfiguration configuration)
     }
 }
 
-public sealed class AuthService(IUserRepository users, JwtTokenService tokens)
+public sealed class AuthService(IUserRepository users, JwtTokenService tokens, IConfiguration configuration)
 {
     public async Task<ServiceResult<AuthResponse>> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken)
     {
-        if (!ValidateEmail(request.Email) || request.Password.Length < 8)
+        if (!ValidateEmail(request.Email) || string.IsNullOrWhiteSpace(request.Password) || request.Password.Length < 8)
             return ServiceResult<AuthResponse>.Fail("validation_error", "Email is invalid or password is shorter than 8 characters.");
         if (!Enum.TryParse<UserRole>(request.Role, true, out var role))
             return ServiceResult<AuthResponse>.Fail("validation_error", "Role must be customer, executor or admin.");
+        if (role == UserRole.Admin && !IsValidAdminSecret(request.AdminSecret))
+            return ServiceResult<AuthResponse>.Fail("forbidden", "Admin registration secret is invalid.");
         if (await users.GetByEmailAsync(request.Email, cancellationToken) is not null)
             return ServiceResult<AuthResponse>.Fail("email_taken", "Email is already registered.");
 
         var balance = role is UserRole.Customer or UserRole.Admin ? 1000 : 0;
-        var user = await users.CreateAsync(request.Email.Trim(), BCrypt.Net.BCrypt.HashPassword(request.Password), role, balance, cancellationToken);
-        return ServiceResult<AuthResponse>.Ok(new AuthResponse(tokens.Create(user), user.ToResponse()));
+        try
+        {
+            var user = await users.CreateAsync(request.Email.Trim(), BCrypt.Net.BCrypt.HashPassword(request.Password), role, balance, cancellationToken);
+            return ServiceResult<AuthResponse>.Ok(new AuthResponse(tokens.Create(user), user.ToResponse()));
+        }
+        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
+        {
+            return ServiceResult<AuthResponse>.Fail("email_taken", "Email is already registered.");
+        }
     }
 
     public async Task<ServiceResult<AuthResponse>> LoginAsync(LoginRequest request, CancellationToken cancellationToken)
@@ -94,7 +104,15 @@ public sealed class AuthService(IUserRepository users, JwtTokenService tokens)
         return ServiceResult<AuthResponse>.Ok(new AuthResponse(tokens.Create(user), user.ToResponse()));
     }
 
-    private static bool ValidateEmail(string email) => email.Contains('@') && email.Length <= 320;
+    private bool IsValidAdminSecret(string? secret)
+    {
+        var configured = configuration["Admin:RegistrationSecret"];
+        return !string.IsNullOrWhiteSpace(configured) &&
+               !string.IsNullOrWhiteSpace(secret) &&
+               CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(configured), Encoding.UTF8.GetBytes(secret));
+    }
+
+    private static bool ValidateEmail(string? email) => !string.IsNullOrWhiteSpace(email) && email.Contains('@') && email.Length <= 320;
 }
 
 public sealed class TaskService(ITaskRepository tasks, IBidRepository bids, IUserRepository users)
@@ -103,9 +121,13 @@ public sealed class TaskService(ITaskRepository tasks, IBidRepository bids, IUse
     {
         if (!BusinessRules.CanCreateTask(role))
             return ServiceResult<TaskResponse>.Fail("forbidden", "Only customers can create tasks.");
-        if (string.IsNullOrWhiteSpace(request.Title) || string.IsNullOrWhiteSpace(request.Description) || request.Price <= 0)
-            return ServiceResult<TaskResponse>.Fail("validation_error", "Title, description and positive price are required.");
-        var task = await tasks.CreateAsync(userId, request.Title.Trim(), request.Description.Trim(), request.Price, cancellationToken);
+        var title = request.Title?.Trim();
+        var description = request.Description?.Trim();
+        if (string.IsNullOrWhiteSpace(title) || title.Length > 200 ||
+            string.IsNullOrWhiteSpace(description) || description.Length > 4000 ||
+            request.Price <= 0)
+            return ServiceResult<TaskResponse>.Fail("validation_error", "Title must be 1-200 characters, description 1-4000 characters, and price must be positive.");
+        var task = await tasks.CreateAsync(userId, title, description, request.Price, cancellationToken);
         return ServiceResult<TaskResponse>.Ok(task.ToResponse());
     }
 
@@ -123,10 +145,18 @@ public sealed class TaskService(ITaskRepository tasks, IBidRepository bids, IUse
             return ServiceResult<BidResponse>.Fail("not_found", "Task or user not found.");
         if (!BusinessRules.CanPlaceBid(role, task, userId))
             return ServiceResult<BidResponse>.Fail("forbidden", "Only executors can bid on published tasks created by another user.");
-        if (string.IsNullOrWhiteSpace(request.Message))
-            return ServiceResult<BidResponse>.Fail("validation_error", "Message is required.");
-        var bid = await bids.CreateAsync(taskId, userId, request.Message.Trim(), cancellationToken);
-        return ServiceResult<BidResponse>.Ok(bid.ToResponse());
+        var message = request.Message?.Trim();
+        if (string.IsNullOrWhiteSpace(message) || message.Length > 2000)
+            return ServiceResult<BidResponse>.Fail("validation_error", "Message must be 1-2000 characters.");
+        try
+        {
+            var bid = await bids.CreateAsync(taskId, userId, message, cancellationToken);
+            return ServiceResult<BidResponse>.Ok(bid.ToResponse());
+        }
+        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
+        {
+            return ServiceResult<BidResponse>.Fail("conflict", "Executor has already placed a bid on this task.");
+        }
     }
 
     public async Task<ServiceResult<TaskResponse>> AcceptBidAsync(long userId, UserRole role, long taskId, long bidId, CancellationToken cancellationToken)

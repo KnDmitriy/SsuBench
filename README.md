@@ -15,6 +15,7 @@ ASPNETCORE_URLS=http://+:8080
 ConnectionStrings__Postgres=Host=localhost;Port=5432;Database=ssubench;Username=ssubench;Password=ssubench
 Jwt__Issuer=SsuBench
 Jwt__Secret=change-this-secret-to-a-long-random-value
+Admin__RegistrationSecret=change-this-admin-registration-secret
 ```
 
 ## Запуск
@@ -80,9 +81,13 @@ curl -s -X POST http://localhost:8080/tasks/1/confirm \
   -H "Authorization: Bearer $CUSTOMER_TOKEN"
 ```
 
-Администратор регистрируется ролью `admin` и может блокировать пользователей:
+Администратор регистрируется ролью `admin` только при передаче `adminSecret`, совпадающего с `Admin__RegistrationSecret`, и может блокировать пользователей:
 
 ```bash
+curl -s -X POST http://localhost:8080/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"email":"admin@example.com","password":"Password123!","role":"admin","adminSecret":"change-this-admin-registration-secret"}'
+
 curl -s -X POST http://localhost:8080/admin/users/2/block \
   -H "Authorization: Bearer $ADMIN_TOKEN"
 ```
