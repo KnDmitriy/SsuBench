@@ -20,8 +20,8 @@ services:
       ASPNETCORE_URLS: http://+:8080
       ConnectionStrings__Postgres: Host=postgres;Port=5432;Database=ssubench;Username=ssubench;Password=ssubench
       Jwt__Issuer: SsuBench
-      Jwt__Secret: docker-secret-change-me-docker-secret-change-me
-      Admin__RegistrationSecret: docker-admin-registration-secret
+      Jwt__Secret: ${JWT_SECRET}
+      Admin__RegistrationSecret: ${ADMIN_REGISTRATION_SECRET}
     ports:
       - "8080:8080"
     depends_on:

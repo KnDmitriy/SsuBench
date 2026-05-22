@@ -6,3 +6,5 @@ riderModule.iml
 .DS_Store
 .idea/
 SsuBench/Properties/launchSettings.json
+.env
+.vscode/

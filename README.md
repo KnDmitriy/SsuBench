@@ -94,4 +94,4 @@ curl -s -X POST http://localhost:8080/admin/users/2/block \
 
 ## Документация API
 
-Статический контракт находится в [SsuBench/openapi.yaml](SsuBench/openapi.yaml). В development также доступен встроенный endpoint `/openapi/v1.json`.
+Статический контракт находится в [SsuBench/openapi.yaml](SsuBench/openapi.yaml). Swagger UI доступен на `/docs`, JSON Swagger-контракт — на `/swagger/v1/swagger.json`, встроенный OpenAPI endpoint — на `/openapi/v1.json`.
