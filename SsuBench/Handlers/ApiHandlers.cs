@@ -32,13 +32,13 @@ public static class ApiHandlers
         {
             if (!RequireUser(http, out var id, out var role, out var result)) return result;
             return ToHttp(await service.CreateTaskAsync(id, role, request, ct));
-        }).WithName("CreateTask").WithOpenApi(WithBearerSecurity).RequireAuthorization();
+        }).WithName("CreateTask").WithOpenApi(WithBearerSecurity);
 
         group.MapPost("/{taskId:long}/bids", async (HttpContext http, long taskId, CreateBidRequest request, TaskService service, CancellationToken ct) =>
         {
             if (!RequireUser(http, out var id, out var role, out var result)) return result;
             return ToHttp(await service.CreateBidAsync(id, role, taskId, request, ct));
-        }).WithName("CreateBid").WithOpenApi(WithBearerSecurity).RequireAuthorization();
+        }).WithName("CreateBid").WithOpenApi(WithBearerSecurity);
 
         group.MapGet("/{taskId:long}/bids", async (long taskId, int? page, int? pageSize, TaskService service, CancellationToken ct) =>
         {
@@ -50,27 +50,27 @@ public static class ApiHandlers
 
         group.MapPost("/{taskId:long}/bids/{bidId:long}/accept", async (HttpContext http, long taskId, long bidId, TaskService service, CancellationToken ct) =>
         {
-            if (!RequireUser(http, out var id, out var role, out var result)) return result;
+            if (!RequireUser(http, out var id, out var role, out var result )) return result;
             return ToHttp(await service.AcceptBidAsync(id, role, taskId, bidId, ct));
-        }).WithName("AcceptBid").WithOpenApi(WithBearerSecurity).RequireAuthorization();
+        }).WithName("AcceptBid").WithOpenApi(WithBearerSecurity);
 
         group.MapPost("/{taskId:long}/complete", async (HttpContext http, long taskId, TaskService service, CancellationToken ct) =>
         {
             if (!RequireUser(http, out var id, out _, out var result)) return result;
             return ToHttp(await service.CompleteAsync(id, taskId, ct));
-        }).WithName("CompleteTask").WithOpenApi(WithBearerSecurity).RequireAuthorization();
+        }).WithName("CompleteTask").WithOpenApi(WithBearerSecurity);
 
         group.MapPost("/{taskId:long}/confirm", async (HttpContext http, long taskId, TaskService service, CancellationToken ct) =>
         {
             if (!RequireUser(http, out var id, out var role, out var result)) return result;
             return ToHttp(await service.ConfirmAsync(id, role, taskId, ct));
-        }).WithName("ConfirmTask").WithOpenApi(WithBearerSecurity).RequireAuthorization();
+        }).WithName("ConfirmTask").WithOpenApi(WithBearerSecurity);
 
         group.MapPost("/{taskId:long}/cancel", async (HttpContext http, long taskId, TaskService service, CancellationToken ct) =>
         {
             if (!RequireUser(http, out var id, out var role, out var result)) return result;
             return ToHttp(await service.CancelAsync(id, role, taskId, ct));
-        }).WithName("CancelTask").WithOpenApi(WithBearerSecurity).RequireAuthorization();
+        }).WithName("CancelTask").WithOpenApi(WithBearerSecurity);
     }
 
     public static void MapAdminEndpoints(this IEndpointRouteBuilder app)
@@ -81,26 +81,26 @@ public static class ApiHandlers
             if (!RequireAdmin(http, out var result)) return result;
             var (p, ps) = NormalizePage(page, pageSize);
             return BusinessRules.IsValidPage(p, ps) ? Results.Ok(await service.ListUsersAsync(p, ps, ct)) : Error("validation_error", "Invalid pagination.", 400);
-        }).WithName("ListUsers").WithOpenApi(WithBearerSecurity).RequireAuthorization();
+        }).WithName("ListUsers").WithOpenApi(WithBearerSecurity);
 
         group.MapPost("/users/{id:long}/block", async (HttpContext http, long id, AdminService service, CancellationToken ct) =>
         {
             if (!RequireAdmin(http, out var result)) return result;
             return ToHttp(await service.SetBlockedAsync(id, true, ct));
-        }).WithName("BlockUser").WithOpenApi(WithBearerSecurity).RequireAuthorization();
+        }).WithName("BlockUser").WithOpenApi(WithBearerSecurity);
 
         group.MapPost("/users/{id:long}/unblock", async (HttpContext http, long id, AdminService service, CancellationToken ct) =>
         {
             if (!RequireAdmin(http, out var result)) return result;
             return ToHttp(await service.SetBlockedAsync(id, false, ct));
-        }).WithName("UnblockUser").WithOpenApi(WithBearerSecurity).RequireAuthorization();
+        }).WithName("UnblockUser").WithOpenApi(WithBearerSecurity);
 
         group.MapGet("/payments", async (HttpContext http, int? page, int? pageSize, AdminService service, CancellationToken ct) =>
         {
             if (!RequireAdmin(http, out var result)) return result;
             var (p, ps) = NormalizePage(page, pageSize);
             return BusinessRules.IsValidPage(p, ps) ? Results.Ok(await service.ListPaymentsAsync(p, ps, ct)) : Error("validation_error", "Invalid pagination.", 400);
-        }).WithName("ListPayments").WithOpenApi(WithBearerSecurity).RequireAuthorization();
+        }).WithName("ListPayments").WithOpenApi(WithBearerSecurity);
     }
 
     private static IResult ToHttp<T>(ServiceResult<T> result) =>
