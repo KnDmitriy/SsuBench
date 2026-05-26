@@ -4,7 +4,7 @@ REST API платформы SsuBench: заказчики публикуют за
 
 ## Требования
 
-- .NET SDK 9
+- .NET SDK 10
 - Docker и Docker Compose
 - PostgreSQL запускается через Docker
 
